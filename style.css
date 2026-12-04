@@ -640,6 +640,12 @@ h1 {
   margin-bottom: 0;
 }
 
+.cart-instructions {
+  margin: 16px 0 4px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
 .cart-dialog-close,
 .quantity-button {
   display: grid;
