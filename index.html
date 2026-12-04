@@ -44,7 +44,7 @@
                     <button type="submit" aria-label="Cari">⌕</button>
                 </form>
 
-                <a href="#produk" class="nav-icon cart-link" aria-label="Keranjang, 0 item">
+                <a href="#keranjang" class="nav-icon cart-link" aria-label="Keranjang, 0 item" aria-haspopup="dialog">
                     🛒<span class="cart-count" aria-live="polite">0</span>
                 </a>
 
@@ -382,6 +382,21 @@
         <button id="toast-close" class="toast-close" type="button"
             aria-label="Tutup notifikasi">&times;</button>
     </div>
+
+    <dialog class="cart-dialog" id="cart-dialog" aria-labelledby="cart-title">
+        <div class="cart-dialog-header">
+            <div>
+                <p class="eyebrow">Pesanan Anda</p>
+                <h2 id="cart-title">Keranjang</h2>
+            </div>
+            <button class="cart-dialog-close" id="cart-close" type="button" aria-label="Tutup keranjang">&times;</button>
+        </div>
+        <div id="cart-items" class="cart-items" aria-live="polite"></div>
+        <div class="cart-dialog-footer">
+            <button class="text-link cart-clear" id="cart-clear" type="button">Kosongkan keranjang</button>
+            <p id="cart-summary">0 item</p>
+        </div>
+    </dialog>
 
     <script src="script.js"></script>
 

@@ -594,6 +594,121 @@ h1 {
 }
 
 /* Toast notification */
+.cart-dialog {
+  width: min(520px, calc(100% - 32px));
+  max-height: min(80vh, 680px);
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.cart-dialog::backdrop {
+  background: rgba(41, 34, 28, 0.48);
+  backdrop-filter: blur(2px);
+}
+
+.cart-dialog-header,
+.cart-dialog-footer,
+.cart-item,
+.cart-item-controls {
+  display: flex;
+  align-items: center;
+}
+
+.cart-dialog-header,
+.cart-dialog-footer,
+.cart-item {
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.cart-dialog-header {
+  padding-bottom: 17px;
+  border-bottom: 1px solid var(--line);
+}
+
+.cart-dialog-header .eyebrow {
+  margin-bottom: 4px;
+  color: var(--orange);
+  font-size: 0.76rem;
+}
+
+.cart-dialog-header h2 {
+  margin-bottom: 0;
+}
+
+.cart-dialog-close,
+.quantity-button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.cart-dialog-close {
+  font-size: 1.5rem;
+}
+
+.cart-items {
+  max-height: 48vh;
+  overflow-y: auto;
+}
+
+.cart-item {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.cart-item h3 {
+  margin: 0;
+  font-size: 0.98rem;
+}
+
+.cart-item-controls {
+  flex: 0 0 auto;
+  gap: 9px;
+}
+
+.cart-item-controls > span {
+  min-width: 18px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.cart-remove,
+.cart-clear {
+  border: 0;
+  background: transparent;
+  color: var(--orange);
+  cursor: pointer;
+  font-size: 0.84rem;
+}
+
+.cart-empty {
+  margin: 0;
+  padding: 28px 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.cart-dialog-footer {
+  padding-top: 17px;
+}
+
+.cart-dialog-footer p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
 .toast {
   position: fixed;
   right: 24px;
@@ -698,6 +813,23 @@ h1 {
     min-height: 68px;
     flex-wrap: wrap;
     justify-content: space-between;
+  }
+
+  .cart-dialog {
+    padding: 19px;
+  }
+
+  .cart-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .cart-item-controls {
+    width: 100%;
+  }
+
+  .cart-remove {
+    margin-left: auto;
   }
 
   .menu-toggle {

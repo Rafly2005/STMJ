@@ -13,39 +13,122 @@
     categories: [...document.querySelectorAll('.category-card')],
     cartCount: document.querySelector('.cart-count'),
     cartLink: document.querySelector('.cart-link'),
+    cartDialog: document.querySelector('#cart-dialog'),
+    cartItems: document.querySelector('#cart-items'),
+    cartSummary: document.querySelector('#cart-summary'),
+    cartClose: document.querySelector('#cart-close'),
+    cartClear: document.querySelector('#cart-clear'),
     toast: document.querySelector('#toast'),
     toastTitle: document.querySelector('#toast-title'),
     toastMessage: document.querySelector('#toast-message'),
     toastClose: document.querySelector('#toast-close'),
   };
 
-  const CART_STORAGE_KEY = 'stmj-cart-count';
+  const CART_STORAGE_KEY = 'stmj-cart-items';
   let toastTimer;
   let resetCategoryButton;
 
-  function readCartCount() {
+  function readCart() {
     try {
-      const storedCount = Number.parseInt(localStorage.getItem(CART_STORAGE_KEY) || '0', 10);
-      return Number.isFinite(storedCount) ? Math.max(0, storedCount) : 0;
+      const stored = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || '{}');
+      if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return {};
+      return Object.fromEntries(Object.entries(stored).filter(([name, quantity]) =>
+        typeof name === 'string' && Number.isInteger(quantity) && quantity > 0
+      ));
     } catch {
-      return 0;
+      return {};
     }
   }
 
-  let cartCount = readCartCount();
+  let cart = readCart();
 
-  function saveCartCount() {
+  function getCartCount() {
+    return Object.values(cart).reduce((total, quantity) => total + quantity, 0);
+  }
+
+  function saveCart() {
     try {
-      localStorage.setItem(CART_STORAGE_KEY, String(cartCount));
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
     } catch {
       // Keranjang tetap bisa dipakai selama halaman terbuka meski storage diblokir.
     }
   }
 
   function renderCartCount() {
-    if (elements.cartCount) elements.cartCount.textContent = cartCount;
-    elements.cartLink?.setAttribute('aria-label', `Keranjang, ${cartCount} item`);
-    saveCartCount();
+    const count = getCartCount();
+    if (elements.cartCount) elements.cartCount.textContent = count;
+    elements.cartLink?.setAttribute('aria-label', `Keranjang, ${count} item`);
+    saveCart();
+  }
+
+  function renderCartItems() {
+    if (!elements.cartItems) return;
+    elements.cartItems.replaceChildren();
+    const entries = Object.entries(cart);
+
+    if (!entries.length) {
+      const empty = document.createElement('p');
+      empty.className = 'cart-empty';
+      empty.textContent = 'Keranjang masih kosong. Pilih menu favorit Anda.';
+      elements.cartItems.append(empty);
+    } else {
+      entries.forEach(([name, quantity]) => {
+        const row = document.createElement('article');
+        row.className = 'cart-item';
+        const title = document.createElement('h3');
+        title.textContent = name;
+        const controls = document.createElement('div');
+        controls.className = 'cart-item-controls';
+
+        const decrease = document.createElement('button');
+        decrease.type = 'button';
+        decrease.className = 'quantity-button';
+        decrease.dataset.cartAction = 'decrease';
+        decrease.dataset.name = name;
+        decrease.setAttribute('aria-label', `Kurangi ${name}`);
+        decrease.textContent = '−';
+
+        const amount = document.createElement('span');
+        amount.textContent = quantity;
+        amount.setAttribute('aria-label', `${quantity} item`);
+
+        const increase = document.createElement('button');
+        increase.type = 'button';
+        increase.className = 'quantity-button';
+        increase.dataset.cartAction = 'increase';
+        increase.dataset.name = name;
+        increase.setAttribute('aria-label', `Tambah ${name}`);
+        increase.textContent = '+';
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'cart-remove';
+        remove.dataset.cartAction = 'remove';
+        remove.dataset.name = name;
+        remove.textContent = 'Hapus';
+
+        controls.append(decrease, amount, increase, remove);
+        row.append(title, controls);
+        elements.cartItems.append(row);
+      });
+    }
+
+    const count = getCartCount();
+    if (elements.cartSummary) elements.cartSummary.textContent = `${count} item${count === 1 ? '' : ''}`;
+    if (elements.cartClear) elements.cartClear.hidden = count === 0;
+  }
+
+  function changeCartItem(name, action) {
+    if (!name || !cart[name]) return;
+    if (action === 'remove' || (action === 'decrease' && cart[name] === 1)) {
+      delete cart[name];
+    } else if (action === 'decrease') {
+      cart[name]--;
+    } else if (action === 'increase') {
+      cart[name]++;
+    }
+    renderCartCount();
+    renderCartItems();
   }
 
   function setMenuOpen(isOpen) {
@@ -168,12 +251,32 @@
 
   function initializeCart() {
     renderCartCount();
+    renderCartItems();
+    elements.cartLink?.addEventListener('click', event => {
+      event.preventDefault();
+      elements.cartDialog?.showModal();
+    });
+    elements.cartClose?.addEventListener('click', () => elements.cartDialog?.close());
+    elements.cartDialog?.addEventListener('click', event => {
+      if (event.target === elements.cartDialog) elements.cartDialog.close();
+    });
+    elements.cartItems?.addEventListener('click', event => {
+      const button = event.target.closest('[data-cart-action]');
+      if (button) changeCartItem(button.dataset.name, button.dataset.cartAction);
+    });
+    elements.cartClear?.addEventListener('click', () => {
+      cart = {};
+      renderCartCount();
+      renderCartItems();
+    });
     document.querySelectorAll('[data-add-to-cart]').forEach(button => {
       button.textContent = 'Tambah ke Keranjang';
       button.addEventListener('click', () => {
-        cartCount++;
+        const name = button.dataset.name || 'Minuman';
+        cart[name] = (cart[name] || 0) + 1;
         renderCartCount();
-        showToast(button.dataset.name || 'Minuman');
+        renderCartItems();
+        showToast(name);
       });
     });
     elements.toastClose?.addEventListener('click', hideToast);
