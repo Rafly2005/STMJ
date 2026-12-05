@@ -33,10 +33,10 @@
   const CART_STORAGE_KEY = 'stmj-cart-items';
   const WHATSAPP_NUMBER = ''; // Isi dengan nomor toko dalam format internasional tanpa tanda +.
   const CUSTOMIZATION_PRICES = {
-    mie: { egg: 3000, vegetable: 1000, doubleNoodle: 5000 },
+    mie: { egg: 3000, noVegetable: 0, doubleNoodle: 5000 },
     minuman: { warm: 0, cold: 1000 },
   };
-  const ADDON_LABELS = { egg: 'Pakai Telur', vegetable: 'Pakai Sayur', doubleNoodle: 'Double Mie' };
+  const ADDON_LABELS = { egg: 'Pakai Telur', doubleNoodle: 'Double Mie', noVegetable: 'Tanpa Sayur' };
   let toastTimer;
   let resetCategoryButton;
 
@@ -102,7 +102,7 @@
         const title = document.createElement('h3');
         title.textContent = item.name;
         details.append(title);
-        const selected = [...item.addons.map(addon => `${addon.label} (+${formatRupiah(addon.price)})`), ...(item.variant ? [`Varian: ${item.variant === 'cold' ? 'Dingin' : 'Hangat'}${item.variant === 'cold' ? ` (+${formatRupiah(CUSTOMIZATION_PRICES.minuman.cold)})` : ''}`] : [])];
+        const selected = [...item.addons.map(addon => addon.price > 0 ? `${addon.label} (+${formatRupiah(addon.price)})` : addon.label), ...(item.variant ? [`Varian: ${item.variant === 'cold' ? 'Dingin' : 'Hangat'}${item.variant === 'cold' ? ` (+${formatRupiah(CUSTOMIZATION_PRICES.minuman.cold)})` : ''}`] : [])];
         if (selected.length) {
           const customization = document.createElement('p');
           customization.textContent = selected.join(' · ');
@@ -211,7 +211,7 @@
     const variant = category === 'mie' ? '' : elements.customizationOptions.querySelector('input[name="drink-variant"]:checked')?.value || 'warm';
     const additional = selectedAddons.reduce((sum, addon) => sum + addon.price, 0) + (variant === 'cold' ? CUSTOMIZATION_PRICES.minuman.cold : 0);
     const name = pendingProduct.querySelector('h3')?.textContent.trim() || 'Menu';
-    const selectedLabels = selectedAddons.map(addon => `${addon.label} (+${formatRupiah(addon.price)})`);
+    const selectedLabels = selectedAddons.map(addon => addon.price > 0 ? `${addon.label} (+${formatRupiah(addon.price)})` : addon.label);
     if (category !== 'mie') selectedLabels.push(`Varian: ${variant === 'cold' ? 'Dingin' : 'Hangat'}${variant === 'cold' ? ` (+${formatRupiah(CUSTOMIZATION_PRICES.minuman.cold)})` : ''}`);
     elements.customizationSummary.replaceChildren();
     const heading = document.createElement('h3');
@@ -241,9 +241,12 @@
         input.value = id;
         const title = document.createElement('span');
         title.textContent = label;
-        const price = document.createElement('strong');
-        price.textContent = `+${formatRupiah(CUSTOMIZATION_PRICES.mie[id])}`;
-        option.append(input, title, price);
+        option.append(input, title);
+        if (CUSTOMIZATION_PRICES.mie[id] > 0) {
+          const price = document.createElement('strong');
+          price.textContent = `+${formatRupiah(CUSTOMIZATION_PRICES.mie[id])}`;
+          option.append(price);
+        }
         elements.customizationOptions.append(option);
       });
     } else {
@@ -272,7 +275,7 @@
     Object.values(cart).forEach((item, index) => {
       lines.push(`${index + 1}. ${item.name}`);
       lines.push(`   - Harga Dasar: ${formatRupiah(item.basePrice)}`);
-      item.addons.forEach(addon => lines.push(`   - ${addon.label}: ${formatRupiah(addon.price)}`));
+      item.addons.forEach(addon => lines.push(addon.price > 0 ? `   - ${addon.label}: ${formatRupiah(addon.price)}` : `   - ${addon.label}`));
       if (item.variant) lines.push(`   - Varian: ${item.variant === 'cold' ? 'Dingin' : 'Hangat'}${item.variant === 'cold' ? ` (+${formatRupiah(CUSTOMIZATION_PRICES.minuman.cold)})` : ''}`);
       lines.push(`   - Harga Satuan: ${formatRupiah(item.unitPrice)}`);
       lines.push(`   - Qty: ${item.quantity}`);
