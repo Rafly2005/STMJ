@@ -176,11 +176,16 @@
   function showCategory(category) {
     const selectedCategory = category.dataset.category;
     const categoryName = category.querySelector('h3')?.textContent || 'produk';
+    const productCategories = {
+      makanan: ['mie', 'roti', 'snack'],
+      minuman: ['stmj', 'sachet'],
+    };
+    const includedCategories = productCategories[selectedCategory] || [selectedCategory];
 
     if (elements.searchInput) elements.searchInput.value = '';
     elements.productCards.forEach(card => {
       const productCategory = card.dataset.category || card.dataset.product;
-      card.hidden = productCategory !== selectedCategory;
+      card.hidden = !includedCategories.includes(productCategory);
     });
     clearCategorySelection();
     category.classList.add('selected');
