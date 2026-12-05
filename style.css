@@ -595,7 +595,8 @@ h1 {
 }
 
 /* Toast notification */
-.cart-dialog {
+.cart-dialog,
+.customization-dialog {
   width: min(520px, calc(100% - 32px));
   max-height: min(80vh, 680px);
   padding: 24px;
@@ -606,10 +607,61 @@ h1 {
   box-shadow: var(--shadow);
 }
 
-.cart-dialog::backdrop {
+.cart-dialog::backdrop,
+.customization-dialog::backdrop {
   background: rgba(41, 34, 28, 0.48);
   backdrop-filter: blur(2px);
 }
+
+.customization-dialog {
+  width: min(500px, calc(100% - 32px));
+  max-height: min(85vh, 720px);
+  padding: 0;
+  overflow: auto;
+}
+
+.customization-dialog[open] {
+  animation: modal-enter 0.18s ease-out;
+}
+
+@keyframes modal-enter {
+  from { opacity: 0; transform: translateY(8px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.customization-panel { padding: 24px; }
+
+.customization-options { display: grid; gap: 10px; padding-block: 18px; }
+
+.customization-option {
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  cursor: pointer;
+}
+
+.customization-option input { accent-color: var(--orange); }
+.customization-option strong { color: var(--orange-dark); font-size: 0.9rem; }
+
+.customization-summary {
+  padding: 15px;
+  border-radius: 12px;
+  background: #fff3df;
+}
+
+.customization-summary h3 { margin-bottom: 8px; font-size: 1rem; }
+.customization-summary p { margin: 3px 0; color: var(--muted); font-size: 0.88rem; }
+.customization-summary strong { display: block; margin-top: 8px; color: var(--orange-dark); }
+
+.customization-actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 18px; }
+.btn-cancel { border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+.checkout-button { width: 100%; margin-top: 12px; }
+.checkout-button[aria-disabled="true"] { opacity: 0.55; pointer-events: none; }
 
 .cart-dialog-header,
 .cart-dialog-footer,
@@ -678,6 +730,10 @@ h1 {
   margin: 0;
   font-size: 0.98rem;
 }
+
+.cart-item-details { min-width: 0; }
+.cart-item-details p { margin: 4px 0 0; color: var(--muted); font-size: 0.83rem; }
+.cart-item-details .cart-item-price { color: var(--orange-dark); font-weight: 600; }
 
 .cart-item-controls {
   flex: 0 0 auto;
@@ -825,6 +881,10 @@ h1 {
   .cart-dialog {
     padding: 19px;
   }
+
+  .customization-panel { padding: 19px; }
+  .customization-actions { flex-direction: column-reverse; }
+  .customization-actions .btn { width: 100%; }
 
   .cart-item {
     align-items: flex-start;

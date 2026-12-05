@@ -385,6 +385,22 @@
             <button class="text-link cart-clear" id="cart-clear" type="button">Kosongkan keranjang</button>
             <p id="cart-summary">0 item</p>
         </div>
+        <a class="btn btn-primary checkout-button" id="checkout-whatsapp" href="#" aria-disabled="true">Checkout WhatsApp</a>
+    </dialog>
+
+    <dialog class="customization-dialog" id="customization-dialog" aria-labelledby="customization-title">
+        <form method="dialog" class="customization-panel" id="customization-form">
+            <div class="cart-dialog-header">
+                <div><p class="eyebrow">Sesuaikan Pesanan</p><h2 id="customization-title">Kustomisasi Menu</h2></div>
+                <button class="cart-dialog-close" type="button" data-customization-close aria-label="Tutup">&times;</button>
+            </div>
+            <div id="customization-options" class="customization-options"></div>
+            <div class="customization-summary" id="customization-summary" aria-live="polite"></div>
+            <div class="customization-actions">
+                <button class="btn btn-cancel" type="button" data-customization-close>Batal</button>
+                <button class="btn btn-primary" type="submit">Masukkan ke Keranjang</button>
+            </div>
+        </form>
     </dialog>
 
     <script src="script.js"></script>

@@ -18,6 +18,12 @@
     cartSummary: document.querySelector('#cart-summary'),
     cartClose: document.querySelector('#cart-close'),
     cartClear: document.querySelector('#cart-clear'),
+    customizationDialog: document.querySelector('#customization-dialog'),
+    customizationForm: document.querySelector('#customization-form'),
+    customizationTitle: document.querySelector('#customization-title'),
+    customizationOptions: document.querySelector('#customization-options'),
+    customizationSummary: document.querySelector('#customization-summary'),
+    checkoutButton: document.querySelector('#checkout-whatsapp'),
     toast: document.querySelector('#toast'),
     toastTitle: document.querySelector('#toast-title'),
     toastMessage: document.querySelector('#toast-message'),
@@ -25,6 +31,12 @@
   };
 
   const CART_STORAGE_KEY = 'stmj-cart-items';
+  const WHATSAPP_NUMBER = ''; // Isi dengan nomor toko dalam format internasional tanpa tanda +.
+  const CUSTOMIZATION_PRICES = {
+    mie: { egg: 3000, vegetable: 1000, doubleNoodle: 5000 },
+    minuman: { warm: 0, cold: 1000 },
+  };
+  const ADDON_LABELS = { egg: 'Pakai Telur', vegetable: 'Pakai Sayur', doubleNoodle: 'Double Mie' };
   let toastTimer;
   let resetCategoryButton;
 
@@ -32,9 +44,19 @@
     try {
       const stored = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || '{}');
       if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return {};
-      return Object.fromEntries(Object.entries(stored).filter(([name, quantity]) =>
-        typeof name === 'string' && Number.isInteger(quantity) && quantity > 0
-      ));
+      const normalized = {};
+      Object.entries(stored).forEach(([key, value]) => {
+        if (Number.isInteger(value) && value > 0) {
+          const card = elements.productCards.find(item => item.querySelector('h3')?.textContent.trim() === key);
+          if (!card) return;
+          const item = createCartItem(card, [], '');
+          item.quantity = value;
+          normalized[item.id] = item;
+        } else if (value && typeof value === 'object' && Number.isInteger(value.quantity) && value.quantity > 0 && Number.isFinite(value.unitPrice) && value.unitPrice >= 0) {
+          normalized[key] = { ...value, id: key, addons: Array.isArray(value.addons) ? value.addons : [] };
+        }
+      });
+      return normalized;
     } catch {
       return {};
     }
@@ -43,7 +65,7 @@
   let cart = readCart();
 
   function getCartCount() {
-    return Object.values(cart).reduce((total, quantity) => total + quantity, 0);
+    return Object.values(cart).reduce((total, item) => total + item.quantity, 0);
   }
 
   function saveCart() {
@@ -64,7 +86,7 @@
   function renderCartItems() {
     if (!elements.cartItems) return;
     elements.cartItems.replaceChildren();
-    const entries = Object.entries(cart);
+    const entries = Object.values(cart);
 
     if (!entries.length) {
       const empty = document.createElement('p');
@@ -72,11 +94,24 @@
       empty.textContent = 'Keranjang masih kosong. Pilih menu favorit Anda.';
       elements.cartItems.append(empty);
     } else {
-      entries.forEach(([name, quantity]) => {
+      entries.forEach(item => {
         const row = document.createElement('article');
         row.className = 'cart-item';
+        const details = document.createElement('div');
+        details.className = 'cart-item-details';
         const title = document.createElement('h3');
-        title.textContent = name;
+        title.textContent = item.name;
+        details.append(title);
+        const selected = [...item.addons.map(addon => `${addon.label} (+${formatRupiah(addon.price)})`), ...(item.variant ? [`Varian: ${item.variant === 'cold' ? 'Dingin' : 'Hangat'}${item.variant === 'cold' ? ` (+${formatRupiah(CUSTOMIZATION_PRICES.minuman.cold)})` : ''}`] : [])];
+        if (selected.length) {
+          const customization = document.createElement('p');
+          customization.textContent = selected.join(' · ');
+          details.append(customization);
+        }
+        const price = document.createElement('p');
+        price.className = 'cart-item-price';
+        price.textContent = `Harga satuan ${formatRupiah(item.unitPrice)} · Subtotal ${formatRupiah(item.unitPrice * item.quantity)}`;
+        details.append(price);
         const controls = document.createElement('div');
         controls.className = 'cart-item-controls';
 
@@ -84,51 +119,168 @@
         decrease.type = 'button';
         decrease.className = 'quantity-button';
         decrease.dataset.cartAction = 'decrease';
-        decrease.dataset.name = name;
-        decrease.setAttribute('aria-label', `Kurangi ${name}`);
+        decrease.dataset.id = item.id;
+        decrease.setAttribute('aria-label', `Kurangi ${item.name}`);
         decrease.textContent = '−';
 
         const amount = document.createElement('span');
-        amount.textContent = quantity;
-        amount.setAttribute('aria-label', `${quantity} item`);
+        amount.textContent = item.quantity;
+        amount.setAttribute('aria-label', `${item.quantity} item`);
 
         const increase = document.createElement('button');
         increase.type = 'button';
         increase.className = 'quantity-button';
         increase.dataset.cartAction = 'increase';
-        increase.dataset.name = name;
-        increase.setAttribute('aria-label', `Tambah ${name}`);
+        increase.dataset.id = item.id;
+        increase.setAttribute('aria-label', `Tambah ${item.name}`);
         increase.textContent = '+';
 
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'cart-remove';
         remove.dataset.cartAction = 'remove';
-        remove.dataset.name = name;
+        remove.dataset.id = item.id;
         remove.textContent = 'Hapus';
 
         controls.append(decrease, amount, increase, remove);
-        row.append(title, controls);
+        row.append(details, controls);
         elements.cartItems.append(row);
       });
     }
 
     const count = getCartCount();
-    if (elements.cartSummary) elements.cartSummary.textContent = `${count} item${count === 1 ? '' : ''}`;
+    const total = Object.values(cart).reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+    if (elements.cartSummary) elements.cartSummary.textContent = `${count} item · Total ${formatRupiah(total)}`;
     if (elements.cartClear) elements.cartClear.hidden = count === 0;
+    if (elements.checkoutButton) {
+      const disabled = count === 0 || !WHATSAPP_NUMBER;
+      elements.checkoutButton.setAttribute('aria-disabled', String(disabled));
+      elements.checkoutButton.href = disabled ? '#' : `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(checkoutMessage())}`;
+      elements.checkoutButton.title = WHATSAPP_NUMBER ? '' : 'Nomor WhatsApp toko belum dikonfigurasi.';
+    }
   }
 
-  function changeCartItem(name, action) {
-    if (!name || !cart[name]) return;
-    if (action === 'remove' || (action === 'decrease' && cart[name] === 1)) {
-      delete cart[name];
+  function changeCartItem(id, action) {
+    if (!id || !cart[id]) return;
+    if (action === 'remove' || (action === 'decrease' && cart[id].quantity === 1)) {
+      delete cart[id];
     } else if (action === 'decrease') {
-      cart[name]--;
+      cart[id].quantity--;
     } else if (action === 'increase') {
-      cart[name]++;
+      cart[id].quantity++;
     }
     renderCartCount();
     renderCartItems();
+  }
+
+  function formatRupiah(amount) {
+    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(amount);
+  }
+
+  function createCartItem(card, addons = [], variant = '') {
+    const productId = card.dataset.product;
+    const name = card.querySelector('h3')?.textContent.trim() || 'Menu';
+    const rawPrice = card.querySelector('.price')?.textContent.replace(/[^\d]/g, '') || '0';
+    const basePrice = Math.max(0, Number(rawPrice) || 0);
+    const addonTotal = addons.reduce((sum, addon) => sum + addon.price, 0);
+    const variantPrice = variant === 'cold' ? CUSTOMIZATION_PRICES.minuman.cold : 0;
+    const config = { addons: addons.map(addon => addon.id).sort(), variant };
+    const id = `${productId}:${JSON.stringify(config)}`;
+    return { id, productId, name, basePrice, addons, variant, unitPrice: basePrice + addonTotal + variantPrice, quantity: 1 };
+  }
+
+  function addCartItem(item) {
+    if (cart[item.id]) cart[item.id].quantity++;
+    else cart[item.id] = item;
+    renderCartCount();
+    renderCartItems();
+    showToast(item.name);
+  }
+
+  let pendingProduct = null;
+
+  function updateCustomizationSummary() {
+    if (!pendingProduct || !elements.customizationSummary) return;
+    const category = pendingProduct.dataset.category;
+    const basePrice = Number(pendingProduct.querySelector('.price')?.textContent.replace(/[^\d]/g, '')) || 0;
+    const selectedAddons = [...elements.customizationOptions.querySelectorAll('input[type="checkbox"]:checked')].map(input => ({
+      id: input.value,
+      label: ADDON_LABELS[input.value],
+      price: CUSTOMIZATION_PRICES.mie[input.value],
+    }));
+    const variant = category === 'mie' ? '' : elements.customizationOptions.querySelector('input[name="drink-variant"]:checked')?.value || 'warm';
+    const additional = selectedAddons.reduce((sum, addon) => sum + addon.price, 0) + (variant === 'cold' ? CUSTOMIZATION_PRICES.minuman.cold : 0);
+    const name = pendingProduct.querySelector('h3')?.textContent.trim() || 'Menu';
+    const selectedLabels = selectedAddons.map(addon => `${addon.label} (+${formatRupiah(addon.price)})`);
+    if (category !== 'mie') selectedLabels.push(`Varian: ${variant === 'cold' ? 'Dingin' : 'Hangat'}${variant === 'cold' ? ` (+${formatRupiah(CUSTOMIZATION_PRICES.minuman.cold)})` : ''}`);
+    elements.customizationSummary.replaceChildren();
+    const heading = document.createElement('h3');
+    heading.textContent = name;
+    const base = document.createElement('p');
+    base.textContent = `Harga dasar: ${formatRupiah(basePrice)}`;
+    const choices = document.createElement('p');
+    choices.textContent = selectedLabels.length ? selectedLabels.join(' · ') : 'Tanpa tambahan';
+    const extra = document.createElement('p');
+    extra.textContent = `Total tambahan: ${formatRupiah(additional)}`;
+    const total = document.createElement('strong');
+    total.textContent = `Harga akhir per item: ${formatRupiah(basePrice + additional)}`;
+    elements.customizationSummary.append(heading, base, choices, extra, total);
+  }
+
+  function openCustomization(card) {
+    pendingProduct = card;
+    const category = card.dataset.category;
+    elements.customizationTitle.textContent = card.querySelector('h3')?.textContent.trim() || 'Kustomisasi Menu';
+    elements.customizationOptions.replaceChildren();
+    if (category === 'mie') {
+      Object.entries(ADDON_LABELS).forEach(([id, label]) => {
+        const option = document.createElement('label');
+        option.className = 'customization-option';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.value = id;
+        const title = document.createElement('span');
+        title.textContent = label;
+        const price = document.createElement('strong');
+        price.textContent = `+${formatRupiah(CUSTOMIZATION_PRICES.mie[id])}`;
+        option.append(input, title, price);
+        elements.customizationOptions.append(option);
+      });
+    } else {
+      [['warm', 'Hangat', 0], ['cold', 'Dingin', CUSTOMIZATION_PRICES.minuman.cold]].forEach(([id, label, priceValue], index) => {
+        const option = document.createElement('label');
+        option.className = 'customization-option';
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.name = 'drink-variant';
+        input.value = id;
+        input.checked = index === 0;
+        const title = document.createElement('span');
+        title.textContent = label;
+        const price = document.createElement('strong');
+        price.textContent = `+${formatRupiah(priceValue)}`;
+        option.append(input, title, price);
+        elements.customizationOptions.append(option);
+      });
+    }
+    updateCustomizationSummary();
+    elements.customizationDialog.showModal();
+  }
+
+  function checkoutMessage() {
+    const lines = ['PESANAN STMJ CORNER', ''];
+    Object.values(cart).forEach((item, index) => {
+      lines.push(`${index + 1}. ${item.name}`);
+      lines.push(`   - Harga Dasar: ${formatRupiah(item.basePrice)}`);
+      item.addons.forEach(addon => lines.push(`   - ${addon.label}: ${formatRupiah(addon.price)}`));
+      if (item.variant) lines.push(`   - Varian: ${item.variant === 'cold' ? 'Dingin' : 'Hangat'}${item.variant === 'cold' ? ` (+${formatRupiah(CUSTOMIZATION_PRICES.minuman.cold)})` : ''}`);
+      lines.push(`   - Harga Satuan: ${formatRupiah(item.unitPrice)}`);
+      lines.push(`   - Qty: ${item.quantity}`);
+      lines.push(`   - Subtotal: ${formatRupiah(item.unitPrice * item.quantity)}`, '');
+    });
+    const total = Object.values(cart).reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+    lines.push('--------------------------------', `TOTAL PESANAN: ${formatRupiah(total)}`);
+    return lines.join('\n');
   }
 
   function setMenuOpen(isOpen) {
@@ -267,7 +419,7 @@
     });
     elements.cartItems?.addEventListener('click', event => {
       const button = event.target.closest('[data-cart-action]');
-      if (button) changeCartItem(button.dataset.name, button.dataset.cartAction);
+      if (button) changeCartItem(button.dataset.id, button.dataset.cartAction);
     });
     elements.cartClear?.addEventListener('click', () => {
       cart = {};
@@ -277,12 +429,37 @@
     document.querySelectorAll('[data-add-to-cart]').forEach(button => {
       button.textContent = 'Tambah ke Keranjang';
       button.addEventListener('click', () => {
-        const name = button.dataset.name || 'Minuman';
-        cart[name] = (cart[name] || 0) + 1;
-        renderCartCount();
-        renderCartItems();
-        showToast(name);
+        const card = button.closest('.product-card');
+        if (!card) return;
+        if (['mie', 'stmj', 'sachet'].includes(card.dataset.category)) {
+          openCustomization(card);
+        } else {
+          addCartItem(createCartItem(card));
+        }
       });
+    });
+    elements.customizationOptions?.addEventListener('change', updateCustomizationSummary);
+    elements.customizationForm?.addEventListener('submit', event => {
+      event.preventDefault();
+      if (!pendingProduct) return;
+      const isNoodle = pendingProduct.dataset.category === 'mie';
+      const addons = isNoodle ? [...elements.customizationOptions.querySelectorAll('input[type="checkbox"]:checked')].map(input => ({
+        id: input.value, label: ADDON_LABELS[input.value], price: CUSTOMIZATION_PRICES.mie[input.value],
+      })) : [];
+      const variant = isNoodle ? '' : elements.customizationOptions.querySelector('input[name="drink-variant"]:checked')?.value || 'warm';
+      addCartItem(createCartItem(pendingProduct, addons, variant));
+      elements.customizationDialog.close();
+      pendingProduct = null;
+    });
+    elements.customizationDialog?.querySelectorAll('[data-customization-close]').forEach(button => {
+      button.addEventListener('click', () => elements.customizationDialog.close());
+    });
+    elements.customizationDialog?.addEventListener('click', event => {
+      if (event.target === elements.customizationDialog) elements.customizationDialog.close();
+    });
+    elements.customizationDialog?.addEventListener('close', () => { pendingProduct = null; });
+    elements.checkoutButton?.addEventListener('click', event => {
+      if (!Object.keys(cart).length || !WHATSAPP_NUMBER) event.preventDefault();
     });
     elements.toastClose?.addEventListener('click', hideToast);
   }
