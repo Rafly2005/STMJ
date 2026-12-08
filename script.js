@@ -31,7 +31,7 @@
   };
 
   const CART_STORAGE_KEY = 'stmj-cart-items';
-  const WHATSAPP_NUMBER = ''; // Isi dengan nomor toko dalam format internasional tanpa tanda +.
+  const WHATSAPP_NUMBER = '6281259030214'; // Nomor toko dalam format internasional tanpa tanda +.
   const CUSTOMIZATION_PRICES = {
     mie: { egg: 3000, noVegetable: 0, doubleNoodle: 5000 },
     minuman: { warm: 0, cold: 1000 },
