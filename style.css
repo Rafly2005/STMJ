@@ -1061,6 +1061,5 @@ h1 {
     transition-duration: 0.01ms !important;
   }
 }
-.product-placeholder { display: grid; place-items: center; padding: 18px; background: radial-gradient(circle at 50% 38%, #fff7e8, #f2dfc2); }
-.product-placeholder::after { content: attr(data-label); color: var(--orange-dark); font-family: 'Playfair Display', Georgia, serif; font-size: clamp(1.15rem, 2vw, 1.6rem); font-weight: 700; text-align: center; }
 .price-unset { color: #8b4b2b; font-size: 0.96rem; }
+.product-card > .product-image { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #f8eddd; }
